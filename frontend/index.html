@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayShield — AI Fraud Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --bg: #fbfaf7;                    /* Very warm, creamy background */
+  --surface: #ffffff;
+  --surface2: #f6f4ef;
+  
+  --border: #e8e5db;
+  --border2: #d8d4c8;
+  
+  --text: #1c1c1c;
+  --text2: #3f3f46;
+  --text3: #71717a;
+  
+  --accent: #2563eb;                /* Beautiful blue */
+  --accent2: #1e40af;
+  
+  --green: #16a34a;
+  --green-dim: #16a34a12;
+  
+  --yellow: #d97706;
+  --yellow-dim: #d9770618;
+  
+  --red: #e11d48;
+  --red-dim: #e11d4812;
+  
+  --mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+  --sans: 'Satoshi', 'Inter', system-ui, sans-serif;
+}
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(10,12,16,0.9);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span {
+    color: var(--accent);
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    padding: 4px 10px;
+    border: 1px solid var(--border2);
+    border-radius: 100px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* HERO */
+  .hero {
+    padding: 48px 0 32px;
+    text-align: center;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(79,142,247,0.08);
+    border: 1px solid rgba(79,142,247,0.2);
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    color: var(--text2);
+    font-size: 15px;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* MAIN LAYOUT */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding-bottom: 80px;
+  }
+
+  @media (max-width: 768px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .results-panel { order: -1; }
+  }
+
+  /* PANELS */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-icon {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .panel-body {
+    padding: 20px;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: var(--surface2);
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.04);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .upload-text {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .upload-hint {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  /* PREVIEW */
+  .preview-container {
+    margin-top: 16px;
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+    position: relative;
+  }
+
+  .preview-container.show { display: block; }
+
+  .preview-container img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+    background: var(--surface2);
+  }
+
+  .preview-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(10,12,16,0.8);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+  }
+
+  /* CAMERA */
+  .camera-section {
+    margin-top: 16px;
+  }
+
+  .camera-preview {
+    width: 100%;
+    border-radius: 10px;
+    background: var(--surface2);
+    display: none;
+  }
+
+  .camera-preview.active { display: block; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    width: 100%;
+    justify-content: center;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent2);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    width: 100%;
+    justify-content: center;
+    margin-top: 10px;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    color: var(--red);
+    border: 1px solid rgba(239,68,68,0.2);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+
+  /* LOADING */
+  .loading-overlay {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .loading-overlay.show { display: flex; }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .loading-step { transition: color 0.3s; }
+  .loading-step.active { color: var(--accent); }
+  .loading-step.done { color: var(--green); }
+  .loading-step.done::before { content: "✓ "; }
+  .loading-step.active::before { content: "▶ "; }
+  .loading-step::before { content: "○ "; }
+
+  /* VERDICT CARD */
+  .verdict-card {
+    border-radius: 12px;
+    padding: 20px;
+    display: none;
+    margin-bottom: 16px;
+  }
+
+  .verdict-card.show { display: block; }
+  .verdict-card.genuine { background: var(--green-dim); border: 1px solid rgba(34,197,94,0.2); }
+  .verdict-card.suspicious { background: var(--yellow-dim); border: 1px solid rgba(234,179,8,0.2); }
+  .verdict-card.fraudulent { background: var(--red-dim); border: 1px solid rgba(239,68,68,0.2); }
+
+  .verdict-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .verdict-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .verdict-emoji { font-size: 24px; }
+
+  .verdict-text {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .genuine .verdict-text { color: var(--green); }
+  .suspicious .verdict-text { color: var(--yellow); }
+  .fraudulent .verdict-text { color: var(--red); }
+
+  /* SCORE METER */
+  .score-block {
+    text-align: right;
+  }
+
+  .score-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .genuine .score-value { color: var(--green); }
+  .suspicious .score-value { color: var(--yellow); }
+  .fraudulent .score-value { color: var(--red); }
+
+  .score-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: var(--mono);
+  }
+
+  /* PROGRESS BAR */
+  .fraud-bar {
+    height: 6px;
+    border-radius: 100px;
+    background: var(--border2);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .fraud-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 1s ease;
+  }
+
+  .genuine .fraud-bar-fill { background: var(--green); }
+  .suspicious .fraud-bar-fill { background: var(--yellow); }
+  .fraudulent .fraud-bar-fill { background: var(--red); }
+
+  /* TIME STATUS */
+  .time-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .time-valid { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+  .time-delayed { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(234,179,8,0.2); }
+  .time-high-risk { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .time-unknown { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+
+  /* DATA GRID */
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .data-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .data-item-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .data-item-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  .data-item-value.mono {
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .data-item-value.amount {
+    font-size: 16px;
+    color: var(--accent);
+  }
+
+  /* FLAGS */
+  .flags-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .flag-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(239,68,68,0.1);
+    color: #f87171;
+    border: 1px solid rgba(239,68,68,0.15);
+  }
+
+  /* REASONING */
+  .reasoning-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .reasoning-item {
+    font-size: 12px;
+    color: var(--text2);
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    line-height: 1.5;
+  }
+
+  /* ML DETAILS */
+  .ml-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ml-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ml-bar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .ml-bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .ml-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.8s ease;
+  }
+
+  .ml-bar-fill.green { background: var(--green); }
+  .ml-bar-fill.yellow { background: var(--yellow); }
+  .ml-bar-fill.red { background: var(--red); }
+
+  .ml-bar-pct {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    width: 36px;
+    text-align: right;
+  }
+
+  /* SECTION TITLES */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text3);
+  }
+
+  .empty-state-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  .empty-state-text {
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  /* ADMIN SECTION */
+  .admin-panel {
+    margin-top: 20px;
+    grid-column: 1 / -1;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-genuine .stat-value { color: var(--green); }
+  .stat-suspicious .stat-value { color: var(--yellow); }
+  .stat-fraudulent .stat-value { color: var(--red); }
+
+  /* LOG TABLE */
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .log-table th {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    font-family: var(--mono);
+  }
+
+  .log-table tr:hover td { background: var(--surface2); }
+
+  .verdict-pill {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .verdict-pill.genuine { background: var(--green-dim); color: var(--green); }
+  .verdict-pill.suspicious { background: var(--yellow-dim); color: var(--yellow); }
+  .verdict-pill.fraudulent { background: var(--red-dim); color: var(--red); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 7px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: var(--text3);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* API STATUS */
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .api-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .api-dot.ok { background: var(--green); }
+  .api-dot.fail { background: var(--red); }
+  .api-dot.sim { background: var(--yellow); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+    text-align: center;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 11px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in { animation: fadeInUp 0.3s ease forwards; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🛡️</div>
+        <span class="logo-text">Pay<span>Shield</span></span>
+      </div>
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        AI Engine Active
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="hero">
+    <div class="hero-tag">🔬 AI-Powered · Real-Time · LR+KNN+KMeans</div>
+    <h1>Stop Payment <em>Screenshot Fraud</em><br>Before It Happens</h1>
+    <p>Upload a payment screenshot to instantly verify its authenticity using advanced AI, OCR, and image forensics.</p>
+  </div>
+
+  <div class="main-grid">
+    <!-- LEFT: Upload Panel -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-icon" style="background:rgba(79,142,247,0.1)">📤</div>
+          <span class="panel-title">Upload Screenshot</span>
+        </div>
+        <div class="panel-body">
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+            <span class="upload-icon">🖼️</span>
+            <div class="upload-text">Drop screenshot here or click to browse</div>
+            <div class="upload-hint">PNG · JPG · JPEG · WEBP · Max 10MB</div>
+          </div>
+
+          <div class="preview-container" id="previewContainer">
+            <img id="previewImage" src="" alt="Preview">
+            <span class="preview-badge" id="previewBadge">—</span>
+          </div>
+
+          <!-- Camera Section -->
+          <div class="camera-section">
+            <button class="btn btn-secondary" onclick="toggleCamera()">
+              <span id="cameraIcon">📷</span>
+              <span id="cameraText">Open Camera</span>
+            </button>
+            <video id="cameraFeed" class="camera-preview" autoplay playsinline></video>
+            <canvas id="captureCanvas" style="display:none"></canvas>
+            <button id="captureBtn" class="btn btn-secondary" onclick="captureFromCamera()" style="display:none; margin-top:8px;">
+              📸 Capture Frame
+            </button>
+          </div>
+
+          <!-- Analyze Button -->
+          <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeScreenshot()" disabled style="margin-top:16px;">
+            🔍 Analyze Screenshot
+          </button>
+
+          <!-- Info Cards -->
+          <div style="margin-top:20px; display:flex; flex-direction:column; gap:8px;">
+            <div class="data-item">
+              <div class="data-item-label">Detection Methods</div>
+              <div class="data-item-value" style="font-size:12px; color:var(--text2)">
+                OCR · Image Hashing · Tamper Analysis · API Verify
+              </div>
+            </div>
+            <div class="data-item">
+              <div class="data-item-label">AI Models</div>
+              <div class="data-item-value" style="font-size:12px; color:var(--text2)">
+                Logistic Regression + KNN + KMeans Ensemble
+              </div>
+            </div>
+            <div class="data-item">
+              <div class="data-item-label">Supported Apps</div>
+              <div class="data-item-value" style="font-size:12px; color:var(--text2)">
+                Easypaisa · JazzCash · HBL · Meezan · UBL · NayaPay
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results Panel -->
+    <div class="results-panel">
+      <div class="panel" style="min-height: 500px;">
+        <div class="panel-header">
+          <div class="panel-icon" style="background:rgba(34,197,94,0.1)">📊</div>
+          <span class="panel-title">Verification Results</span>
+        </div>
+        <div class="panel-body">
+
+          <!-- Loading State -->
+          <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div class="loading-steps" id="loadingSteps">
+              <div class="loading-step" id="step1">OCR text extraction</div>
+              <div class="loading-step" id="step2">Image hashing & duplicate check</div>
+              <div class="loading-step" id="step3">Tampering analysis (ELA)</div>
+              <div class="loading-step" id="step4">Payment API verification</div>
+              <div class="loading-step" id="step5">AI fraud scoring (LR+KNN)</div>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="emptyState">
+            <div class="empty-state-icon">🔎</div>
+            <div class="empty-state-text">
+              Upload a payment screenshot<br>to begin verification
+            </div>
+          </div>
+
+          <!-- Results -->
+          <div id="resultsContainer" style="display:none">
+
+            <!-- VERDICT CARD -->
+            <div class="verdict-card" id="verdictCard">
+              <div class="verdict-header">
+                <div class="verdict-label">
+                  <span class="verdict-emoji" id="verdictEmoji"></span>
+                  <span class="verdict-text" id="verdictText"></span>
+                </div>
+                <div class="score-block">
+                  <div class="score-value" id="scoreValue"></div>
+                  <div class="score-label">Risk Score</div>
+                </div>
+              </div>
+
+              <div class="fraud-bar">
+                <div class="fraud-bar-fill" id="fraudBarFill" style="width:0%"></div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span class="time-badge" id="timeBadge">⏰ —</span>
+                <span style="font-family:var(--mono); font-size:10px; color:var(--text3)">
+                  Confidence: <span id="confidenceVal">—</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- TABS -->
+            <div class="tabs">
+              <button class="tab active" onclick="switchTab('extracted')">📋 Data</button>
+              <button class="tab" onclick="switchTab('analysis')">🔬 Analysis</button>
+              <button class="tab" onclick="switchTab('ai')">🤖 AI Model</button>
+              <button class="tab" onclick="switchTab('api')">🌐 API</button>
+            </div>
+
+            <!-- TAB: Extracted Data -->
+            <div class="tab-content active" id="tab-extracted">
+              <p class="section-title">Extracted Transaction Data</p>
+              <div class="data-grid" id="extractedDataGrid"></div>
+
+              <div id="flagsSection" style="display:none">
+                <p class="section-title">⚠️ Detected Flags</p>
+                <div class="flags-list" id="flagsList"></div>
+              </div>
+
+              <p class="section-title" style="margin-top:12px">AI Reasoning</p>
+              <div class="reasoning-list" id="reasoningList"></div>
+            </div>
+
+            <!-- TAB: Image Analysis -->
+            <div class="tab-content" id="tab-analysis">
+              <p class="section-title">Forensic Image Analysis</p>
+              <div id="analysisDetails"></div>
+            </div>
+
+            <!-- TAB: AI Model -->
+            <div class="tab-content" id="tab-ai">
+              <p class="section-title">ML Model Breakdown</p>
+              <div id="aiDetails"></div>
+            </div>
+
+            <!-- TAB: API Verification -->
+            <div class="tab-content" id="tab-api">
+              <p class="section-title">Payment API Verification</p>
+              <div id="apiDetails"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="admin-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-icon" style="background:rgba(168,85,247,0.1)">📈</div>
+          <span class="panel-title">Admin Dashboard</span>
+          <button class="btn" onclick="loadAdminData()" style="margin-left:auto; background:var(--surface2); border:1px solid var(--border); color:var(--text2); font-size:11px; padding:5px 12px;">
+            🔄 Refresh
+          </button>
+        </div>
+        <div class="panel-body">
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+              <div class="stat-value" id="stat-total">—</div>
+              <div class="stat-label">Total Scans</div>
+            </div>
+            <div class="stat-card stat-genuine">
+              <div class="stat-value" id="stat-genuine">—</div>
+              <div class="stat-label">Genuine</div>
+            </div>
+            <div class="stat-card stat-suspicious">
+              <div class="stat-value" id="stat-suspicious">—</div>
+              <div class="stat-label">Suspicious</div>
+            </div>
+            <div class="stat-card stat-fraudulent">
+              <div class="stat-value" id="stat-fraudulent">—</div>
+              <div class="stat-label">Fraudulent</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="stat-duplicates" style="color:var(--accent)">—</div>
+              <div class="stat-label">Replays Caught</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="stat-avg" style="color:var(--text2)">—</div>
+              <div class="stat-label">Avg Risk Score</div>
+            </div>
+          </div>
+
+          <p class="section-title">Recent Verification Log</p>
+          <div style="overflow-x:auto;">
+            <table class="log-table" id="logTable">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Session</th>
+                  <th>TXN ID</th>
+                  <th>Amount</th>
+                  <th>Score</th>
+                  <th>Verdict</th>
+                  <th>Duplicate</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px">No logs yet — scan a screenshot to begin</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    PayShield v1.0 · AI Fraud Detection · LR+KNN+KMeans Ensemble · Built for Pakistan Payment Ecosystem
+  </div>
+</footer>
+
+<script>
+const API_BASE = "http://localhost:5000/api";
+
+let selectedFile = null;
+let cameraStream = null;
+let activeTab = 'extracted';
+
+// ===== FILE HANDLING =====
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setFile(file);
+}
+
+function setFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const preview = document.getElementById('previewImage');
+    preview.src = e.target.result;
+    document.getElementById('previewContainer').classList.add('show');
+    document.getElementById('previewBadge').textContent =
+      `${file.name} · ${(file.size/1024).toFixed(0)}KB`;
+    document.getElementById('analyzeBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Drag & Drop
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file);
+});
+
+// ===== CAMERA =====
+async function toggleCamera() {
+  const video = document.getElementById('cameraFeed');
+  const captureBtn = document.getElementById('captureBtn');
+  const icon = document.getElementById('cameraIcon');
+  const text = document.getElementById('cameraText');
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+    video.classList.remove('active');
+    captureBtn.style.display = 'none';
+    icon.textContent = '📷';
+    text.textContent = 'Open Camera';
+  } else {
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = cameraStream;
+      video.classList.add('active');
+      captureBtn.style.display = 'block';
+      icon.textContent = '❌';
+      text.textContent = 'Close Camera';
+    } catch(e) {
+      alert('Camera access denied or unavailable');
+    }
+  }
+}
+
+function captureFromCamera() {
+  const video = document.getElementById('cameraFeed');
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  canvas.toBlob(blob => {
+    const file = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' });
+    setFile(file);
+  }, 'image/jpeg', 0.95);
+}
+
+// ===== ANALYSIS =====
+async function analyzeScreenshot() {
+  if (!selectedFile) return;
+
+  // Show loading
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsContainer').style.display = 'none';
+  document.getElementById('loadingOverlay').classList.add('show');
+  document.getElementById('analyzeBtn').disabled = true;
+
+  // Animate loading steps
+  const steps = ['step1','step2','step3','step4','step5'];
+  let stepIdx = 0;
+  const stepInterval = setInterval(() => {
+    if (stepIdx > 0) document.getElementById(steps[stepIdx-1]).className = 'loading-step done';
+    if (stepIdx < steps.length) {
+      document.getElementById(steps[stepIdx]).className = 'loading-step active';
+      stepIdx++;
+    } else {
+      clearInterval(stepInterval);
+    }
+  }, 600);
+
+  try {
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+
+    const response = await fetch(`${API_BASE}/verify`, {
+      method: 'POST',
+      body: formData
+    });
+
+    clearInterval(stepInterval);
+    steps.forEach(s => document.getElementById(s).className = 'loading-step done');
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Verification failed');
+    }
+
+    const data = await response.json();
+    setTimeout(() => displayResults(data), 300);
+
+  } catch(e) {
+    clearInterval(stepInterval);
+    document.getElementById('loadingOverlay').classList.remove('show');
+    document.getElementById('emptyState').style.display = 'block';
+    document.getElementById('emptyState').innerHTML = `
+      <div class="empty-state-icon">❌</div>
+      <div class="empty-state-text">
+        Error: ${e.message}<br>
+        <small style="color:var(--text3)">Make sure the backend is running on port 5000</small>
+      </div>
+    `;
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+}
+
+function displayResults(data) {
+  document.getElementById('loadingOverlay').classList.remove('show');
+  document.getElementById('resultsContainer').style.display = 'block';
+  document.getElementById('resultsContainer').classList.add('fade-in');
+  document.getElementById('analyzeBtn').disabled = false;
+
+  const verdict = data.verdict;
+  const score = data.fraud_score;
+  const cls = verdict.toLowerCase();
+
+  // Verdict card
+  const card = document.getElementById('verdictCard');
+  card.className = `verdict-card show ${cls}`;
+
+  const emojis = { genuine: '✅', suspicious: '⚠️', fraudulent: '🚨' };
+  document.getElementById('verdictEmoji').textContent = emojis[cls] || '❓';
+  document.getElementById('verdictText').textContent = verdict;
+  document.getElementById('scoreValue').textContent = score;
+  document.getElementById('confidenceVal').textContent = ((data.confidence || 0) * 100).toFixed(0) + '%';
+
+  setTimeout(() => {
+    document.getElementById('fraudBarFill').style.width = score + '%';
+  }, 100);
+
+  // Time badge
+  const tb = document.getElementById('timeBadge');
+  const ts = data.time_status;
+  const timeMap = {
+    'Valid': ['time-valid', '🟢 Fresh'],
+    'Delayed': ['time-delayed', '🟡 Delayed'],
+    'HighRisk': ['time-high-risk', '🔴 High Risk - Old'],
+    'FutureTimestamp': ['time-high-risk', '🔴 Future Date'],
+    'Unknown': ['time-unknown', '⚪ No Timestamp']
+  };
+  const [tcls, tlabel] = timeMap[ts] || ['time-unknown', '⚪ Unknown'];
+  tb.className = `time-badge ${tcls}`;
+  if (data.analysis_details?.time_delta_seconds !== null && data.analysis_details?.time_delta_seconds !== undefined) {
+    const delta = data.analysis_details.time_delta_seconds;
+    tb.textContent = `${tlabel} (${delta}s ago)`;
+  } else {
+    tb.textContent = tlabel;
+  }
+
+  // ===== TAB: Extracted Data =====
+  const ed = data.extracted_data || {};
+  const dataGrid = document.getElementById('extractedDataGrid');
+  const fields = [
+    ['Payment App', ed.payment_app || '—'],
+    ['Amount', ed.amount_formatted || (ed.amount ? `PKR ${ed.amount}` : '—'), 'amount'],
+    ['Transaction ID', ed.transaction_id || '—', 'mono'],
+    ['Status', ed.status || '—'],
+    ['Sender', ed.sender || '—'],
+    ['Receiver', ed.receiver || '—'],
+    ['Timestamp', ed.timestamp || '—', 'mono'],
+    ['Session ID', data.session_id, 'mono'],
+  ];
+  dataGrid.innerHTML = fields.map(([label, val, extraCls='']) => `
+    <div class="data-item">
+      <div class="data-item-label">${label}</div>
+      <div class="data-item-value ${extraCls}">${val}</div>
+    </div>
+  `).join('');
+
+  // Flags
+  const flags = data.flags || [];
+  const flagsSection = document.getElementById('flagsSection');
+  if (flags.length > 0) {
+    flagsSection.style.display = 'block';
+    document.getElementById('flagsList').innerHTML = flags.map(f =>
+      `<span class="flag-tag">${f.replace(/_/g,' ')}</span>`
+    ).join('');
+  } else {
+    flagsSection.style.display = 'none';
+  }
+
+  // Reasoning
+  const reasoning = data.reasoning || [];
+  document.getElementById('reasoningList').innerHTML = reasoning.map(r =>
+    `<div class="reasoning-item">${r}</div>`
+  ).join('') || '<div class="reasoning-item" style="color:var(--text3)">No reasoning provided</div>';
+
+  // ===== TAB: Analysis =====
+  const ad = data.analysis_details || {};
+  const tamper = ad.tamper_score || 0;
+  const ela = ad.ela_score || 0;
+  const noise = ad.noise_score || 0;
+  const dims = ad.image_dimensions || {};
+
+  document.getElementById('analysisDetails').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="data-item">
+        <div class="data-item-label">Image Dimensions</div>
+        <div class="data-item-value mono">${dims.width||'?'} × ${dims.height||'?'} · ${dims.format||'?'}</div>
+      </div>
+      <div class="data-item">
+        <div class="data-item-label">Overall Tamper Score</div>
+        <div class="data-item-value" style="color:${tamper>60?'var(--red)':tamper>30?'var(--yellow)':'var(--green)'}">
+          ${tamper}/100 ${tamper>60?'⚠️ High Risk':tamper>30?'🟡 Moderate':'✅ Low Risk'}
+        </div>
+      </div>
+      <div>
+        <p class="section-title">Forensic Signals</p>
+        <div class="ml-bars">
+          ${renderBar('ELA Score', ela, ela>50?'red':ela>25?'yellow':'green')}
+          ${renderBar('Noise Inconsistency', noise, noise>60?'red':noise>30?'yellow':'green')}
+          ${renderBar('Tamper Score', tamper, tamper>60?'red':tamper>30?'yellow':'green')}
+          ${renderBar('OCR Confidence', (ad.ocr_confidence||0)*100, ad.ocr_confidence>0.7?'green':ad.ocr_confidence>0.4?'yellow':'red')}
+        </div>
+      </div>
+      <div class="data-item">
+        <div class="data-item-label">Duplicate Detection</div>
+        <div class="data-item-value" style="font-size:12px">
+          By ID: ${ad.is_duplicate_by_id?'🔴 YES':'🟢 NO'} &nbsp;|&nbsp;
+          By Hash: ${ad.is_duplicate_by_hash?'🔴 YES':'🟢 NO'} &nbsp;|&nbsp;
+          By pHash: ${ad.is_duplicate_by_phash?'🟡 YES':'🟢 NO'}
+        </div>
+      </div>
+      ${data.qr_code ? `<div class="data-item"><div class="data-item-label">QR Code Data</div><div class="data-item-value mono" style="font-size:11px">${data.qr_code}</div></div>` : ''}
+    </div>
+  `;
+
+  // ===== TAB: AI Model =====
+  const ml = data.ml_details || {};
+  const lrp = ml.lr_probabilities || {};
+  const knnp = ml.knn_probabilities || {};
+
+  document.getElementById('aiDetails').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="data-item">
+        <div class="data-item-label">Active Model</div>
+        <div class="data-item-value">${ml.model || 'Rule-Based'}</div>
+      </div>
+      <div>
+        <p class="section-title">Logistic Regression Probabilities</p>
+        <div class="ml-bars">
+          ${renderBar('Genuine', (lrp.genuine||0)*100, 'green')}
+          ${renderBar('Suspicious', (lrp.suspicious||0)*100, 'yellow')}
+          ${renderBar('Fraudulent', (lrp.fraudulent||0)*100, 'red')}
+        </div>
+      </div>
+      <div>
+        <p class="section-title">KNN Probabilities</p>
+        <div class="ml-bars">
+          ${renderBar('Genuine', (knnp.genuine||0)*100, 'green')}
+          ${renderBar('Suspicious', (knnp.suspicious||0)*100, 'yellow')}
+          ${renderBar('Fraudulent', (knnp.fraudulent||0)*100, 'red')}
+        </div>
+      </div>
+      <div>
+        <p class="section-title">KMeans Anomaly</p>
+        <div class="ml-bars">
+          ${renderBar('Anomaly Score', ml.anomaly_score||0, ml.anomaly_score>60?'red':ml.anomaly_score>30?'yellow':'green')}
+        </div>
+      </div>
+      <div class="data-item">
+        <div class="data-item-label">Final Fraud Score</div>
+        <div class="data-item-value" style="font-size:20px;color:${score>=65?'var(--red)':score>=35?'var(--yellow)':'var(--green)'}">${score}/100</div>
+      </div>
+    </div>
+  `;
+
+  // ===== TAB: API =====
+  const av = data.api_verification || {};
+  const disc = av.discrepancies || [];
+
+  document.getElementById('apiDetails').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="api-status">
+        <div class="api-dot ${av.api_available?'ok':'fail'}"></div>
+        <span>API ${av.api_available?'Available':'Unavailable'}</span>
+        ${av.simulated ? '<span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--text3)">SIMULATED</span>' : ''}
+      </div>
+      <div class="data-item">
+        <div class="data-item-label">Verification Status</div>
+        <div class="data-item-value" style="color:${av.verified?'var(--green)':'var(--red)'}">
+          ${av.verified ? '✅ Verified' : '❌ Not Verified'}
+        </div>
+      </div>
+      <div class="data-item">
+        <div class="data-item-label">Match Score</div>
+        <div class="data-item-value">${av.match_score||0}/100</div>
+      </div>
+      ${disc.length > 0 ? `
+        <div>
+          <p class="section-title">Discrepancies Found</p>
+          ${disc.map(d => `<div class="reasoning-item" style="color:var(--red);border-color:rgba(239,68,68,0.2)">⚠️ ${d}</div>`).join('')}
+        </div>
+      ` : '<div class="reasoning-item">✅ No discrepancies found</div>'}
+      <div class="data-item" style="border-color:rgba(79,142,247,0.2)">
+        <div class="data-item-label">Note</div>
+        <div class="data-item-value" style="font-size:11px;color:var(--text2)">
+          API verification is simulated. In production, connect to Easypaisa/JazzCash sandbox APIs.
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Load admin data
+  loadAdminData();
+}
+
+function renderBar(label, value, colorClass) {
+  const pct = Math.min(100, Math.max(0, value));
+  return `
+    <div class="ml-bar-row">
+      <span class="ml-bar-label">${label}</span>
+      <div class="ml-bar-track">
+        <div class="ml-bar-fill ${colorClass}" style="width:${pct}%"></div>
+      </div>
+      <span class="ml-bar-pct">${pct.toFixed(0)}%</span>
+    </div>
+  `;
+}
+
+// ===== TABS =====
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', t.textContent.toLowerCase().includes(name.split('-')[0]));
+  });
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === `tab-${name}`);
+  });
+  // Fix tab buttons
+  const tabBtns = document.querySelectorAll('.tab');
+  const tabIds = ['extracted','analysis','ai','api'];
+  tabBtns.forEach((btn, i) => btn.classList.toggle('active', tabIds[i] === name));
+}
+
+// ===== ADMIN =====
+async function loadAdminData() {
+  try {
+    const [statsRes, logsRes] = await Promise.all([
+      fetch(`${API_BASE}/admin/stats`),
+      fetch(`${API_BASE}/admin/logs`)
+    ]);
+    const stats = await statsRes.json();
+    const logs = await logsRes.json();
+
+    document.getElementById('stat-total').textContent = stats.total || 0;
+    document.getElementById('stat-genuine').textContent = stats.genuine || 0;
+    document.getElementById('stat-suspicious').textContent = stats.suspicious || 0;
+    document.getElementById('stat-fraudulent').textContent = stats.fraudulent || 0;
+    document.getElementById('stat-duplicates').textContent = stats.duplicates || 0;
+    document.getElementById('stat-avg').textContent = stats.avg_fraud_score || '—';
+
+    const tbody = document.getElementById('logBody');
+    if (!logs.logs || logs.logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px">No logs yet</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = logs.logs.slice(0, 15).map(log => {
+      const vcls = (log.verdict || '').toLowerCase();
+      const dt = new Date(log.created_at);
+      const timeStr = isNaN(dt) ? log.created_at : dt.toLocaleTimeString();
+      return `
+        <tr>
+          <td>${timeStr}</td>
+          <td>${log.session_id || '—'}</td>
+          <td>${log.transaction_id || '—'}</td>
+          <td>${log.extracted_amount || '—'}</td>
+          <td style="color:${log.fraud_score>=65?'var(--red)':log.fraud_score>=35?'var(--yellow)':'var(--green)'}">${log.fraud_score || 0}</td>
+          <td><span class="verdict-pill ${vcls}">${log.verdict || '—'}</span></td>
+          <td>${log.is_duplicate ? '🔴 YES' : '🟢 NO'}</td>
+        </tr>
+      `;
+    }).join('');
+
+  } catch(e) {
+    console.log('Admin load failed:', e.message);
+  }
+}
+
+// Load admin on page load
+window.addEventListener('load', loadAdminData);
+</script>
+</body>
+</html>

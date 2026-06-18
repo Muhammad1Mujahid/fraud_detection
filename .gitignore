@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.env
+
+# Database & logs
+backend/payshield.db
+backend/payshield.log
+backend/uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
