@@ -1,4 +1,4 @@
-# 🛡️ PayShield — AI-Powered Payment Fraud Detection
+# 🛡️ Fraud Detection— AI-Powered Payment Fraud Detection
 
 > **Stop fake transaction screenshots before they cost you money.**  
 > An end-to-end fraud detection system built for the Pakistan payment ecosystem (Easypaisa, JazzCash, HBL, Meezan, UBL).
